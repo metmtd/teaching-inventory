@@ -1,0 +1,18 @@
+@inherits LayoutComponentBase
+
+<a href="#main-content" class="skip-link">К основному содержимому</a>
+<div class="app-shell">
+    <aside class="sidebar">
+        <a class="brand" href="">
+            <span class="brand-icon" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+            <span>Учебный<br />инвентарь</span>
+        </a>
+        <nav class="navigation" aria-label="Разделы реестра">
+            <NavLink href="" Match="NavLinkMatch.All" class="nav-link">Имущество</NavLink>
+            <NavLink href="rooms" Match="NavLinkMatch.All" class="nav-link">Аудитории</NavLink>
+        </nav>
+    </aside>
+    <main id="main-content" class="main-content" tabindex="-1">
+        @Body
+    </main>
+</div>

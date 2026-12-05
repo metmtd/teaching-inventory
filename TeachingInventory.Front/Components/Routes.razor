@@ -1,0 +1,16 @@
+<Router AppAssembly="typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="routeData" DefaultLayout="typeof(MainLayout)" />
+        <FocusOnNavigate RouteData="routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <LayoutView Layout="typeof(MainLayout)">
+            <header class="page-header">
+                <div>
+                    <h1>Страница не найдена</h1>
+                    <p>Откройте реестр имущества или список аудиторий в меню.</p>
+                </div>
+            </header>
+        </LayoutView>
+    </NotFound>
+</Router>

@@ -1,0 +1,200 @@
+@page "/"
+@page "/assets"
+@inject InventoryApi Api
+
+<PageTitle>Имущество · Учебный инвентарь</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Имущество</h1>
+        <p>Оборудование, мебель и программное обеспечение по аудиториям.</p>
+    </div>
+    @if (form is null && selectedAsset is null && !isLoading)
+    {
+        <button type="button" class="button button-primary" data-testid="asset-add" disabled="@(isBusy || rooms.Length == 0)" @onclick="OpenNew">
+            Добавить имущество
+        </button>
+    }
+</header>
+
+<OperationFeedback Error="@error" Notice="@notice" />
+
+@if (form is { } editor)
+{
+    <section class="panel editor" aria-labelledby="asset-editor-heading">
+        <h2 id="asset-editor-heading" tabindex="-1" @ref="panelHeading">@(editingId.HasValue ? "Редактирование имущества" : "Новое имущество")</h2>
+        <EditForm Model="editor" OnValidSubmit="SaveAsync" FormName="AssetEditor">
+            <DataAnnotationsValidator />
+            <fieldset disabled="@isBusy" aria-labelledby="asset-editor-heading">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="asset-number">Инвентарный номер</label>
+                        <InputText id="asset-number" maxlength="40" @bind-Value="editor.InventoryNumber" />
+                        <ValidationMessage For="() => editor.InventoryNumber" />
+                    </div>
+                    <div class="field">
+                        <label for="asset-name">Название</label>
+                        <InputText id="asset-name" maxlength="120" @bind-Value="editor.Name" />
+                        <ValidationMessage For="() => editor.Name" />
+                    </div>
+                    <div class="field">
+                        <label for="asset-category">Категория</label>
+                        <InputSelect id="asset-category" @bind-Value="editor.Category">
+                            <option value="">Выберите категорию</option>
+                            @foreach (var category in AllCategories)
+                            {
+                                <option value="@category">@AssetLabels.Category(category)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => editor.Category" />
+                    </div>
+                    <div class="field">
+                        <label for="asset-status">Статус</label>
+                        <InputSelect id="asset-status" @bind-Value="editor.Status">
+                            @foreach (var status in AllStatuses)
+                            {
+                                <option value="@status">@AssetLabels.Status(status)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => editor.Status" />
+                    </div>
+                    <div class="field field-wide">
+                        <label for="asset-room">Аудитория</label>
+                        <InputSelect id="asset-room" @bind-Value="editor.RoomId">
+                            <option value="">Выберите аудиторию</option>
+                            @foreach (var room in rooms)
+                            {
+                                <option value="@room.Id">@RoomLabel(room)</option>
+                            }
+                        </InputSelect>
+                        <ValidationMessage For="() => editor.RoomId" />
+                    </div>
+                    <div class="field field-wide">
+                        <label for="asset-notes">Примечание <span class="optional">необязательно</span></label>
+                        <InputTextArea id="asset-notes" maxlength="500" rows="3" @bind-Value="editor.Notes" />
+                        <ValidationMessage For="() => editor.Notes" />
+                    </div>
+                </div>
+                <div class="panel-actions">
+                    <button type="submit" class="button button-primary" data-testid="asset-save">Сохранить</button>
+                    <button type="button" class="button button-secondary" @onclick="ClosePanel">Отмена</button>
+                </div>
+            </fieldset>
+        </EditForm>
+    </section>
+}
+else if (selectedAsset is { } asset)
+{
+    <section class="panel editor" aria-labelledby="asset-detail-heading">
+        <h2 id="asset-detail-heading" tabindex="-1" @ref="panelHeading">@asset.Name</h2>
+        <dl class="detail-grid">
+            <div><dt>Инвентарный номер</dt><dd class="record-code">@asset.InventoryNumber</dd></div>
+            <div><dt>Категория</dt><dd>@AssetLabels.Category(asset.Category)</dd></div>
+            <div><dt>Аудитория</dt><dd>@GetRoomName(asset.RoomId)</dd></div>
+            <div><dt>Статус</dt><dd><span class="@($"status status-{asset.Status.ToString().ToLowerInvariant()}")">@AssetLabels.Status(asset.Status)</span></dd></div>
+            <div class="field-wide"><dt>Примечание</dt><dd class="notes">@(string.IsNullOrEmpty(asset.Notes) ? "Не указано" : asset.Notes)</dd></div>
+        </dl>
+        @if (confirmingDelete)
+        {
+            <div class="confirmation">
+                <p>Удалить имущество <strong>@asset.InventoryNumber</strong> из реестра?</p>
+                <div class="panel-actions">
+                    <button type="button" class="button button-danger" data-testid="asset-confirm-delete" disabled="@isBusy" @onclick="DeleteAsync">Удалить запись</button>
+                    <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="CancelDelete">Отмена</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="panel-actions">
+                <button type="button" class="button button-primary" disabled="@isBusy" @onclick="() => OpenEditor(asset)">Изменить</button>
+                <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="ClosePanel">К списку</button>
+                <button type="button" class="button button-danger-outline" data-testid="asset-delete" disabled="@isBusy" @onclick="RequestDelete">Удалить</button>
+            </div>
+        }
+    </section>
+}
+else if (isLoading)
+{
+    <p class="state-message" role="status">Загружаем реестр имущества…</p>
+}
+else
+{
+    var visibleAssets = VisibleAssets;
+    @if (hasSnapshot)
+    {
+        <dl class="summary" aria-label="Сводка реестра">
+            <div><dt>Всего записей</dt><dd>@assets.Length</dd></div>
+            <div><dt>В эксплуатации</dt><dd>@assets.Count(entry => entry.Status == AssetStatus.InUse)</dd></div>
+            <div><dt>На обслуживании</dt><dd>@assets.Count(entry => entry.Status == AssetStatus.Maintenance)</dd></div>
+            <div><dt>Списано</dt><dd>@assets.Count(entry => entry.Status == AssetStatus.Retired)</dd></div>
+        </dl>
+    }
+    <section class="panel registry" aria-labelledby="assets-list-heading">
+        <div class="registry-toolbar">
+            <div>
+                <h2 id="assets-list-heading" tabindex="-1" @ref="panelHeading">Реестр имущества</h2>
+                @if (hasSnapshot)
+                {
+                    <p class="record-count">Показано @visibleAssets.Count из @assets.Length</p>
+                }
+            </div>
+            <div class="filter-field">
+                <label for="asset-search">Поиск по номеру или названию</label>
+                <input id="asset-search" type="search" placeholder="Например, ИНВ-024" @bind="search" @bind:event="oninput" />
+            </div>
+            <div class="filter-field">
+                <label for="asset-category-filter">Категория</label>
+                <select id="asset-category-filter" @bind="categoryFilter">
+                    <option value="">Все категории</option>
+                    @foreach (var category in AllCategories)
+                    {
+                        <option value="@category">@AssetLabels.Category(category)</option>
+                    }
+                </select>
+            </div>
+            <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="RefreshAsync">Обновить</button>
+        </div>
+        @if (hasSnapshot && rooms.Length == 0)
+        {
+            <p class="state-message">Чтобы зарегистрировать имущество, <a href="rooms">добавьте аудиторию</a>.</p>
+        }
+        else if (hasSnapshot && visibleAssets.Count == 0)
+        {
+            <p class="state-message">@(assets.Length == 0 ? "Реестр пока пуст. Добавьте первую запись об имуществе." : "По этому запросу ничего не найдено.")</p>
+        }
+        else if (hasSnapshot)
+        {
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Таблица имущества">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Номер</th>
+                            <th scope="col">Название</th>
+                            <th scope="col">Категория</th>
+                            <th scope="col">Аудитория</th>
+                            <th scope="col">Статус</th>
+                            <th scope="col" class="action-cell">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in visibleAssets)
+                        {
+                            <tr @key="entry.Id">
+                                <th scope="row" class="record-code">@entry.InventoryNumber</th>
+                                <td>@entry.Name</td>
+                                <td>@AssetLabels.Category(entry.Category)</td>
+                                <td>@GetRoomCode(entry.RoomId)</td>
+                                <td><span class="@($"status status-{entry.Status.ToString().ToLowerInvariant()}")">@AssetLabels.Status(entry.Status)</span></td>
+                                <td class="action-cell">
+                                    <button type="button" class="button button-small" disabled="@isBusy" data-testid="@($"asset-view-{entry.Id}")" @onclick="() => LoadAssetAsync(entry.Id, edit: false)">Просмотр</button>
+                                    <button type="button" class="button button-small" disabled="@isBusy" data-testid="@($"asset-edit-{entry.Id}")" @onclick="() => LoadAssetAsync(entry.Id, edit: true)">Изменить</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

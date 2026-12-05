@@ -1,0 +1,138 @@
+@page "/rooms"
+@inject InventoryApi Api
+
+<PageTitle>Аудитории · Учебный инвентарь</PageTitle>
+
+<header class="page-header">
+    <div>
+        <h1>Аудитории</h1>
+        <p>Помещения, в которых размещается имущество.</p>
+    </div>
+    @if (form is null && selectedRoom is null && !isLoading)
+    {
+        <button type="button" class="button button-primary" data-testid="room-add" disabled="@(isBusy || !hasSnapshot)" @onclick="OpenNew">
+            Добавить аудиторию
+        </button>
+    }
+</header>
+
+<OperationFeedback Error="@error" Notice="@notice" />
+
+@if (form is { } editor)
+{
+    <section class="panel editor" aria-labelledby="room-editor-heading">
+        <h2 id="room-editor-heading" tabindex="-1" @ref="panelHeading">@(editingId.HasValue ? "Редактирование аудитории" : "Новая аудитория")</h2>
+        <EditForm Model="editor" OnValidSubmit="SaveAsync" FormName="RoomEditor">
+            <DataAnnotationsValidator />
+            <fieldset disabled="@isBusy" aria-labelledby="room-editor-heading">
+                <div class="form-grid">
+                    <div class="field">
+                        <label for="room-code">Код аудитории</label>
+                        <InputText id="room-code" maxlength="24" @bind-Value="editor.Code" />
+                        <ValidationMessage For="() => editor.Code" />
+                    </div>
+                    <div class="field">
+                        <label for="room-capacity">Количество мест</label>
+                        <InputNumber id="room-capacity" min="0" max="1000" ParsingErrorMessage="Введите целое число." @bind-Value="editor.Capacity" />
+                        <ValidationMessage For="() => editor.Capacity" />
+                    </div>
+                    <div class="field field-wide">
+                        <label for="room-name">Название</label>
+                        <InputText id="room-name" maxlength="120" @bind-Value="editor.Name" />
+                        <ValidationMessage For="() => editor.Name" />
+                    </div>
+                </div>
+                <div class="panel-actions">
+                    <button type="submit" class="button button-primary" data-testid="room-save">Сохранить</button>
+                    <button type="button" class="button button-secondary" @onclick="ClosePanel">Отмена</button>
+                </div>
+            </fieldset>
+        </EditForm>
+    </section>
+}
+else if (selectedRoom is { } room)
+{
+    <section class="panel editor" aria-labelledby="room-detail-heading">
+        <h2 id="room-detail-heading" tabindex="-1" @ref="panelHeading">@room.Name</h2>
+        <dl class="detail-grid">
+            <div><dt>Код аудитории</dt><dd class="record-code">@room.Code</dd></div>
+            <div><dt>Количество мест</dt><dd>@room.Capacity</dd></div>
+        </dl>
+        @if (confirmingDelete)
+        {
+            <div class="confirmation">
+                <p>Удалить аудиторию <strong>@room.Code</strong>?</p>
+                <p>Аудиторию можно удалить после перемещения или удаления закреплённых записей об имуществе.</p>
+                <div class="panel-actions">
+                    <button type="button" class="button button-danger" data-testid="room-confirm-delete" disabled="@isBusy" @onclick="DeleteAsync">Удалить запись</button>
+                    <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="CancelDelete">Отмена</button>
+                </div>
+            </div>
+        }
+        else
+        {
+            <div class="panel-actions">
+                <button type="button" class="button button-primary" disabled="@isBusy" @onclick="() => OpenEditor(room)">Изменить</button>
+                <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="ClosePanel">К списку</button>
+                <button type="button" class="button button-danger-outline" data-testid="room-delete" disabled="@isBusy" @onclick="RequestDelete">Удалить</button>
+            </div>
+        }
+    </section>
+}
+else if (isLoading)
+{
+    <p class="state-message" role="status">Загружаем аудитории…</p>
+}
+else
+{
+    var visibleRooms = VisibleRooms;
+    <section class="panel registry" aria-labelledby="rooms-list-heading">
+        <div class="registry-toolbar">
+            <div>
+                <h2 id="rooms-list-heading" tabindex="-1" @ref="panelHeading">Список аудиторий</h2>
+                @if (hasSnapshot)
+                {
+                    <p class="record-count">Показано @visibleRooms.Count из @rooms.Length</p>
+                }
+            </div>
+            <div class="filter-field">
+                <label for="room-search">Поиск по коду или названию</label>
+                <input id="room-search" type="search" placeholder="Например, А-204" @bind="search" @bind:event="oninput" />
+            </div>
+            <button type="button" class="button button-secondary" disabled="@isBusy" @onclick="RefreshAsync">Обновить</button>
+        </div>
+        @if (hasSnapshot && visibleRooms.Count == 0)
+        {
+            <p class="state-message">@(rooms.Length == 0 ? "Аудиторий пока нет. Добавьте первую аудиторию, чтобы закрепить за ней имущество." : "По этому запросу ничего не найдено.")</p>
+        }
+        else if (hasSnapshot)
+        {
+            <div class="table-scroll" tabindex="0" role="region" aria-label="Таблица аудиторий">
+                <table>
+                    <thead>
+                        <tr>
+                            <th scope="col">Код</th>
+                            <th scope="col">Название</th>
+                            <th scope="col" class="number-cell">Мест</th>
+                            <th scope="col" class="action-cell">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var entry in visibleRooms)
+                        {
+                            <tr @key="entry.Id">
+                                <th scope="row" class="record-code">@entry.Code</th>
+                                <td>@entry.Name</td>
+                                <td class="number-cell">@entry.Capacity</td>
+                                <td class="action-cell">
+                                    <button type="button" class="button button-small" disabled="@isBusy" data-testid="@($"room-view-{entry.Id}")" @onclick="() => LoadRoomAsync(entry.Id, edit: false)">Просмотр</button>
+                                    <button type="button" class="button button-small" disabled="@isBusy" data-testid="@($"room-edit-{entry.Id}")" @onclick="() => LoadRoomAsync(entry.Id, edit: true)">Изменить</button>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        }
+    </section>
+}

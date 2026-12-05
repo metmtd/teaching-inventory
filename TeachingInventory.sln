@@ -1,0 +1,36 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeachingInventory.Domain", "TeachingInventory.Domain\TeachingInventory.Domain.csproj", "{1136F2DB-F7D2-4F39-AE9C-8E1BEE4B5AF3}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeachingInventory.Infrastructure", "TeachingInventory.Infrastructure\TeachingInventory.Infrastructure.csproj", "{3982C4E1-C8A3-4AB5-9D30-E03B97171AB1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeachingInventory.API", "TeachingInventory.API\TeachingInventory.API.csproj", "{EAC7FDB5-068C-4CB8-8540-6DFD5863E874}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TeachingInventory.Front", "TeachingInventory.Front\TeachingInventory.Front.csproj", "{E58B09A0-1FC4-4A15-969D-C3499D3890D3}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{1136F2DB-F7D2-4F39-AE9C-8E1BEE4B5AF3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{1136F2DB-F7D2-4F39-AE9C-8E1BEE4B5AF3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{1136F2DB-F7D2-4F39-AE9C-8E1BEE4B5AF3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{1136F2DB-F7D2-4F39-AE9C-8E1BEE4B5AF3}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3982C4E1-C8A3-4AB5-9D30-E03B97171AB1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3982C4E1-C8A3-4AB5-9D30-E03B97171AB1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3982C4E1-C8A3-4AB5-9D30-E03B97171AB1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3982C4E1-C8A3-4AB5-9D30-E03B97171AB1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{EAC7FDB5-068C-4CB8-8540-6DFD5863E874}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{EAC7FDB5-068C-4CB8-8540-6DFD5863E874}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{EAC7FDB5-068C-4CB8-8540-6DFD5863E874}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{EAC7FDB5-068C-4CB8-8540-6DFD5863E874}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E58B09A0-1FC4-4A15-969D-C3499D3890D3}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E58B09A0-1FC4-4A15-969D-C3499D3890D3}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E58B09A0-1FC4-4A15-969D-C3499D3890D3}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E58B09A0-1FC4-4A15-969D-C3499D3890D3}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal
